@@ -1,0 +1,480 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>Portfólio — Terror</title>
+<style>
+  /* ========= Design System ========= */
+  :root{
+    --bg:#000; --fg:#e9e9e9; --muted:#a8a8a8; --accent:#dc143c; --edge:#2b0000;
+    --btn-border:#e9e9e9; --btn-fill:#e9e9e9; --btn-text:#000;
+    --glitch:#cfcfcf; --blood:#a80018; --blood-2:#e0112b;
+    --static-op:.55; --static-speed:.35s; --shake:paused; --hue:0deg;
+    --radius:14px; --gap:12px;
+    --fade:.6s;
+  }
+  /* Temas “profissionais” */
+  body.theme-pb{
+    --bg:#000; --fg:#f2f2f2; --muted:#9b9b9b; --accent:#dc143c; --glitch:#d7d7d7;
+    --btn-border:#f2f2f2; --btn-fill:#f2f2f2; --btn-text:#000;
+    --static-op:.45; --static-speed:.38s; --shake:paused; --hue:0deg;
+    cursor: default;
+  }
+  body.theme-rp{
+    --bg:#050000; --fg:#f0eaea; --muted:#bdbdbd; --accent:#e5162d; --glitch:#e5162d;
+    --btn-border:#e5162d; --btn-fill:#e5162d; --btn-text:#000;
+    --static-op:.55; --static-speed:.30s; --shake:paused; --hue:0deg;
+    cursor: default;
+  }
+  /* MEGABIZZARO — liberado */
+  body.theme-mega{
+    --bg:#000; --fg:#fff; --muted:#dcdcdc; --accent:#ff2a45; --glitch:#ff2a45;
+    --btn-border:#ff2a45; --btn-fill:#ff2a45; --btn-text:#000;
+    --static-op:.75; --static-speed:.16s; --shake:running; --hue:12deg;
+    cursor: crosshair; /* cursor “hostil” */
+  }
+
+  /* ========= Reset / Base ========= */
+  *{box-sizing:border-box}
+  html,body{height:100%}
+  body{
+    margin:0; font-family:"Courier New",monospace; background:var(--bg); color:var(--fg);
+    overflow:hidden; position:relative; filter:hue-rotate(var(--hue));
+    -webkit-font-smoothing:antialiased; -moz-osx-font-smoothing:grayscale;
+  }
+
+  /* Estática (TV velha) — leve */
+  body::before{
+    content:""; position:fixed; inset:0; pointer-events:none; z-index:0;
+    opacity:var(--static-op);
+    background:
+      repeating-linear-gradient(0deg,
+        rgba(255,255,255,.012) 0 2px,
+        rgba(0,0,0,.02) 2px 4px
+      );
+    animation: static var(--static-speed) linear infinite;
+  }
+  @keyframes static{
+    0%{transform:translate(0,0)}25%{transform:translate(-1px,1px)}
+    50%{transform:translate(1px,-1px)}75%{transform:translate(-1px,-1px)}100%{transform:translate(0,0)}
+  }
+
+  /* Tremor global (mega apenas) */
+  .shake{ animation: shake 1s steps(2,end) infinite; animation-play-state:var(--shake); }
+  @keyframes shake{
+    0%{transform:translate(0,0)}50%{transform:translate(2px,-2px)}100%{transform:translate(0,0)}
+  }
+
+  /* ========= Camada de Sangue ========= */
+  .blood{
+    position:fixed; inset:0; z-index:1; pointer-events:none; opacity:.5;
+    background:
+      radial-gradient(8px 10px at 15% 12%, rgba(168,0,24,.22), transparent 60%),
+      radial-gradient(10px 8px at 78% 18%, rgba(168,0,24,.18), transparent 60%),
+      radial-gradient(6px 6px at 62% 8%, rgba(168,0,24,.16), transparent 60%),
+      radial-gradient(14px 12px at 28% 26%, rgba(168,0,24,.22), transparent 60%),
+      radial-gradient(10px 10px at 44% 78%, rgba(168,0,24,.18), transparent 60%);
+  }
+  .drips{ position:fixed; inset:0; z-index:1; pointer-events:none; }
+  .drip{
+    position:absolute; width:6px; height:16px; border-radius:999px;
+    background:linear-gradient(to bottom, var(--blood-2), var(--blood));
+    filter:blur(.2px); opacity:.75; animation: fall 10s linear infinite;
+  }
+  .drip::after{
+    content:""; position:absolute; left:50%; top:100%; transform:translateX(-50%);
+    width:1.5px; height:36px; border-radius:2px;
+    background:linear-gradient(to bottom, rgba(176,0,23,.35), rgba(176,0,23,0));
+    filter:blur(.6px);
+  }
+  @keyframes fall{ 0%{transform:translateY(0);opacity:.8} 85%{opacity:.8} 100%{transform:translateY(42px);opacity:0}}
+
+  /* ========= Telas ========= */
+  .screen{
+    position:fixed; inset:0; z-index:2; display:flex; flex-direction:column;
+    align-items:center; justify-content:center; padding:24px; text-align:center;
+    opacity:0; pointer-events:none; transition:opacity var(--fade) ease;
+  }
+  .screen.active{ opacity:1; pointer-events:auto }
+  .screen h1{
+    margin:0 0 18px 0; color:var(--accent);
+    font-size:clamp(2rem, 4vw, 3rem); letter-spacing:2px; text-transform:uppercase;
+    text-shadow:0 0 10px rgba(220,20,60,.4);
+    animation: subtle-glitch 2.2s infinite;
+  }
+  .subtitle{
+    color:var(--muted); margin-bottom:26px; letter-spacing:.5px;
+    animation: soft-blink 5s ease-in-out infinite;
+  }
+  @keyframes subtle-glitch{
+    0%{text-shadow:1px 1px var(--glitch),-1px -1px #fff}
+    20%{text-shadow:-1px -1px var(--glitch),1px 1px #fff}
+    40%{text-shadow:1px -1px var(--glitch),-1px 1px #fff}
+    60%{text-shadow:-1px 1px #fff,1px -1px var(--glitch)}
+    100%{text-shadow:0 0 10px rgba(220,20,60,.4)}
+  }
+  @keyframes soft-blink{ 0%,100%{opacity:.9} 50%{opacity:.6}}
+
+  /* Botões */
+  .btn{
+    min-width:220px; padding:12px 18px; margin:8px 0; border-radius:var(--radius);
+    border:1.6px solid var(--btn-border); background:transparent; color:var(--fg);
+    font-size:1rem; letter-spacing:.5px; cursor:pointer; transition:.25s;
+    box-shadow:0 0 0 rgba(0,0,0,0);
+    position:relative;
+  }
+  .btn:hover{ background:var(--btn-fill); color:var(--btn-text); transform:translateY(-1px);
+              box-shadow:0 8px 28px rgba(220,20,60,.25) }
+
+  .credits{ margin-top:14px; color:var(--accent); font-size:.98rem;
+            animation: soft-blink 4.8s ease-in-out infinite; }
+
+  /* Conteúdo Final */
+  .headline{ color:var(--accent); text-transform:uppercase; letter-spacing:1.6px;
+             font-size:clamp(1.8rem,4vw,2.6rem); margin-bottom:8px; animation: subtle-glitch 2s infinite }
+  .rus{ font-weight:bold; margin-top:8px; opacity:.95; animation: sway 3s ease-in-out infinite }
+  .rus[data-text]::before,.rus[data-text]::after{
+    content:attr(data-text); position:absolute; left:0; right:0; pointer-events:none; opacity:.35
+  }
+  .rus[data-text]::before{ transform:translate(1px,-1px); color:#0ff }
+  .rus[data-text]::after{ transform:translate(-1px,1px); color:#f0f }
+  .rus{ position:relative; font-size:clamp(1rem, 2.4vw, 1.25rem); color:var(--accent) }
+  @keyframes sway{ 0%,100%{transform:translate(0,0)} 50%{transform:translate(.6px,-.6px)} }
+
+  .skulls{ margin-top:16px; display:flex; gap:12px; letter-spacing:12px; font-size:1.4rem;
+           animation: skulls .34s linear infinite }
+  @keyframes skulls{
+    0%{transform:translate(0,0)}25%{transform:translate(-1px,1px)}
+    50%{transform:translate(1px,-1px)}75%{transform:translate(-1px,-1px)}
+    100%{transform:translate(0,0)}
+  }
+
+  .text{ max-width:860px; margin-top:14px; line-height:1.7; color:#d8d8d8; opacity:.9 }
+
+  .links{ margin-top:22px; display:grid; gap:10px; width:min(92vw,520px) }
+  .links a{
+    display:block; padding:10px 14px; border:1px dashed rgba(224,17,43,.45);
+    border-radius:12px; text-decoration:none; color:var(--accent);
+    transition:.2s; text-align:left; font-weight:600;
+    animation: subtle-glitch 2.6s infinite;
+  }
+  .links a:hover{ background:rgba(220,20,60,.12); text-shadow:0 0 10px rgba(220,20,60,.35) }
+
+  .footer{ margin-top:18px; color:#aaa; font-size:.92rem; animation: soft-blink 5.2s ease-in-out infinite }
+
+  /* Modal Config */
+  .modal{
+    position:fixed; inset:0; display:none; z-index:5; align-items:center; justify-content:center;
+    background:rgba(0,0,0,.88); backdrop-filter:blur(2px);
+  }
+  .modal.open{ display:flex; animation: fadeIn .25s ease }
+  .modal .card{
+    background: #0a0000; border:1px solid #2a0000; padding:18px; border-radius:16px;
+    width:min(92vw,560px); box-shadow:0 10px 40px rgba(220,20,60,.15);
+  }
+  .modal h3{ margin:0 0 10px 0; color:var(--accent); letter-spacing:.8px; text-shadow:0 0 10px rgba(220,20,60,.5) }
+  .row{ display:grid; gap:8px; margin-top:10px }
+  @keyframes fadeIn{ from{opacity:0} to{opacity:1}}
+
+  /* Overlays do MEGABIZZARO */
+  #kick{
+    position:fixed; inset:0; z-index:6; display:none; align-items:center; justify-content:center;
+    background:rgba(0,0,0,.96);
+    color:#ff2a45; font-weight:900; letter-spacing:2px; text-transform:uppercase;
+    font-size:clamp(2rem,5vw,4rem); text-align:center;
+  }
+  #kick.on{ display:flex; animation: flick 0.09s steps(2,end) infinite }
+  @keyframes flick{ 0%{opacity:.6} 100%{opacity:1} }
+
+  #mega-whispers{
+    position:fixed; inset:0; z-index:4; pointer-events:none;
+  }
+  .whisper{
+    position:absolute; color:#fff; font-weight:700; text-transform:uppercase;
+    text-shadow:0 0 6px #f00, 0 0 12px #000;
+    animation: whisper 1.4s ease forwards;
+  }
+  @keyframes whisper{
+    0%{opacity:0; transform:scale(.8) rotate(-1deg)}
+    15%{opacity:1}
+    100%{opacity:0; transform:scale(1.1) rotate(1deg)}
+  }
+
+  /* Acessibilidade / Redução de movimento */
+  @media (prefers-reduced-motion: reduce){
+    *{ animation:none !important; transition:none !important }
+  }
+  @media (max-width:520px){
+    .links{ gap:8px }
+    .btn{ min-width:200px }
+  }
+</style>
+</head>
+<body class="theme-rp shake">
+  <!-- Camadas visuais -->
+  <div class="blood" aria-hidden="true"></div>
+  <div class="drips" aria-hidden="true" id="drips"></div>
+
+  <!-- OVERLAYS MEGABIZZARO -->
+  <div id="kick">VOCÊ FOI EXPULSO</div>
+  <div id="mega-whispers" aria-hidden="true"></div>
+
+  <!-- MENU -->
+  <section id="menu" class="screen active" aria-labelledby="m-title">
+    <h1 id="m-title">Seja bem-vindo ao meu trabalho.</h1>
+    <p class="subtitle">Entre… e conheça o que o abismo me ensinou a construir.</p>
+    <button class="btn" id="btn-enter" onclick="go('lore')">Entrar</button>
+    <button class="btn" id="btn-cfg" onclick="openConfig()">Configurações</button>
+    <div class="credits">Credits: ☠️ TayllorDEV ☠️</div>
+  </section>
+
+  <!-- INTERMEDIÁRIA -->
+  <section id="lore" class="screen" aria-labelledby="l-title">
+    <h1 id="l-title">Aviso</h1>
+    <p class="subtitle">⚠️ Algumas portas, quando abertas, nunca mais se fecham.</p>
+    <button class="btn" onclick="go('final')">Continuar</button>
+    <button class="btn" onclick="go('menu')">Voltar</button>
+  </section>
+
+  <!-- FINAL / PORTFÓLIO -->
+  <section id="final" class="screen" aria-labelledby="f-title">
+    <div class="headline" id="f-title">Você rodou, irmão…</div>
+
+    <div class="skulls" aria-hidden="true">☠️ ☠️ ☠️ ☠️</div>
+
+    <div class="rus" data-text="Платите за свои ошибки!">Платите за свои ошибки!</div>
+    <div class="rus" data-text="Ты не должен был нажимать.">Ты не должен был нажимать.</div>
+    <div class="rus" data-text="Заплати кровью за знание.">Заплати кровью за знание.</div>
+
+    <p class="text">
+      Este portfólio sangra detalhes. Olhe com calma: o terror aqui não grita — <em>sussurra</em>.
+      Cada projeto foi forjado na penumbra entre intenção e bug. Se algo piscar, encare de volta.
+    </p>
+
+    <div class="links" role="list">
+      <a role="listitem" href="https://youtu.be/XuKjBIBBAL8" target="_blank" rel="noopener">👁️ O arquivo que nunca deveria ter sido aberto</a>
+      <a role="listitem" href="https://youtu.be/9C_HReR_McQ" target="_blank" rel="noopener">🩸 Imagens que insistem em se mover</a>
+      <a role="listitem" href="https://youtu.be/N9oxmRT2YWw" target="_blank" rel="noopener">☠️ Algo observa do outro lado da tela</a>
+      <a role="listitem" href="https://youtu.be/QtBDL8EiNZo" target="_blank" rel="noopener">🔪 Não veja isso sozinho</a>
+    </div>
+
+    <div class="footer">© TayllorDEV — onde a curiosidade encontra o abismo.</div>
+
+    <div style="margin-top:18px">
+      <button class="btn" id="btn-back" onclick="go('menu')">Voltar ao Início</button>
+    </div>
+  </section>
+
+  <!-- MODAL CONFIG -->
+  <div id="cfg" class="modal" aria-hidden="true" aria-labelledby="cfg-title" role="dialog">
+    <div class="card">
+      <h3 id="cfg-title">⚙️ Configurações</h3>
+      <div class="row">
+        <button class="btn" onclick="setTheme('theme-pb')">Tema Preto & Branco (sombrio)</button>
+        <button class="btn" onclick="setTheme('theme-rp')">Tema Vermelho & Preto (sanguíneo)</button>
+        <button class="btn" onclick="setTheme('theme-mega')">Modo MEGABIZZARO (sem piedade)</button>
+      </div>
+      <div class="row" style="margin-top:8px">
+        <button class="btn" onclick="closeConfig()">Fechar</button>
+      </div>
+    </div>
+  </div>
+
+<script>
+  /* ===== Core SPA (sem libs) ===== */
+  const qs = s => document.querySelector(s);
+  const screens = ["menu","lore","final"];
+
+  function go(id){
+    screens.forEach(k=>{
+      const el = qs("#"+k);
+      if(!el) return;
+      el.classList.toggle("active", k===id);
+    });
+    const target = qs("#"+id+" h1") || qs("#"+id+" .headline");
+    target && target.focus && target.focus();
+  }
+
+  // Modal Config
+  function openConfig(){
+    const m = qs("#cfg");
+    m.classList.add("open"); m.setAttribute("aria-hidden","false");
+  }
+  function closeConfig(){
+    const m = qs("#cfg");
+    m.classList.remove("open"); m.setAttribute("aria-hidden","true");
+  }
+
+  // Tema com persistência
+  function setTheme(themeClass){
+    const body = document.body;
+    body.classList.remove("theme-pb","theme-rp","theme-mega");
+    body.classList.add(themeClass);
+    localStorage.setItem("theme", themeClass);
+    body.classList.toggle("shake", themeClass==="theme-mega");
+    closeConfig();
+    tuneBlood(themeClass);
+
+    // Ligar/Desligar caos do MEGABIZZARO
+    if(themeClass==="theme-mega") megabizzaroStart();
+    else megabizzaroStop();
+  }
+
+  // Sangue por tema
+  const DRIPS = qs("#drips");
+  function clearDrips(){ DRIPS.innerHTML=""; }
+  function spawnDrips(n){
+    clearDrips();
+    for(let i=0;i<n;i++){
+      const d = document.createElement("span");
+      d.className = "drip";
+      const left = Math.random()*100;
+      const top = Math.random()*60;
+      const delay = (Math.random()*6).toFixed(2)+"s";
+      const dur = (8+Math.random()*10).toFixed(2)+"s";
+      d.style.left = left+"%";
+      d.style.top = top+"%";
+      d.style.animationDuration = dur;
+      d.style.animationDelay = delay;
+      DRIPS.appendChild(d);
+    }
+  }
+  function tuneBlood(theme){
+    if(theme==="theme-pb") spawnDrips(8);
+    else if(theme==="theme-rp") spawnDrips(12);
+    else spawnDrips(26); // MEGA
+  }
+
+  /* ===== MEGABIZZARO: Caos controlado ===== */
+  let megaTimers = [];
+  let evadeEnabled = false;
+
+  const whispers = [
+    "VOCÊ NUNCA VAI SAIR DAQUI",
+    "ПЛОТИ НЕТ, ТОЛЬКО ОШИБКА", // Não há carne, só erro
+    "O FIM JÁ FOI ESCRITO",
+    "VOCÊ AINDA ACHA QUE CONTROLA?",
+    "ОНИ СМОТРЯТ", // Eles observam
+    "SEU NOME FOI SUSSURRADO",
+    "SEM LUZ. SEM PORTA.",
+    "ЗАПЛАТИ КРОВЬЮ" // Pague com sangue
+  ];
+
+  function rand(min,max){ return Math.random()*(max-min)+min }
+
+  function megaWhisper(){
+    const host = qs("#mega-whispers");
+    const span = document.createElement("span");
+    span.className = "whisper";
+    span.textContent = whispers[Math.floor(Math.random()*whispers.length)];
+    const x = rand(5, 80);
+    const y = rand(5, 80);
+    const z = Math.random()>0.5 ? "#fff" : "#ff2a45";
+    span.style.left = x+"%";
+    span.style.top = y+"%";
+    span.style.color = z;
+    span.style.fontSize = rand(14, 26) + "px";
+    host.appendChild(span);
+    setTimeout(()=> span.remove(), 1500);
+  }
+
+  function megaKick(){
+    const k = qs("#kick");
+    k.classList.add("on");
+    setTimeout(()=> k.classList.remove("on"), 900);
+  }
+
+  function megaEvadeButton(btn){
+    if(!evadeEnabled) return;
+    const rect = btn.getBoundingClientRect();
+    const cx = rect.left + rect.width/2;
+    const cy = rect.top + rect.height/2;
+
+    function onMove(e){
+      const dx = e.clientX - cx;
+      const dy = e.clientY - cy;
+      const d = Math.sqrt(dx*dx+dy*dy);
+      if(d < 120){ // “foge” quando o ponteiro chega perto
+        const nx = (Math.random() * (window.innerWidth - rect.width - 40)) + 20;
+        const ny = (Math.random() * (window.innerHeight - rect.height - 40)) + 20;
+        btn.style.position = "fixed";
+        btn.style.left = nx + "px";
+        btn.style.top = ny + "px";
+      }
+    }
+    window.addEventListener("mousemove", onMove);
+    // remover depois de um tempo para não “perder” o botão
+    const t = setTimeout(()=> window.removeEventListener("mousemove", onMove), 6000);
+    megaTimers.push(t);
+  }
+
+  function megabizzaroStart(){
+    // mais cor, mais tremor
+    document.body.style.animation = "hue 2.2s linear infinite";
+    const hueKey = document.createElement("style");
+    hueKey.id = "huekey";
+    hueKey.textContent = "@keyframes hue{0%{filter:hue-rotate(0deg)}100%{filter:hue-rotate(360deg)}}";
+    document.head.appendChild(hueKey);
+
+    // sussurros
+    megaTimers.push(setInterval(megaWhisper, 350));
+
+    // expulsão falsa aleatória
+    megaTimers.push(setInterval(()=>{
+      if(Math.random() < 0.18) megaKick();
+    }, 1600));
+
+    // botões que fogem
+    evadeEnabled = true;
+    const back = qs("#btn-back");
+    const enter = qs("#btn-enter");
+    back && back.addEventListener("mouseenter", ()=> megaEvadeButton(back));
+    enter && enter.addEventListener("mouseenter", ()=> megaEvadeButton(enter));
+
+    // intensificar estática temporariamente
+    document.documentElement.style.setProperty('--static-op', '.85');
+    document.documentElement.style.setProperty('--static-speed', '.12s');
+  }
+
+  function megabizzaroStop(){
+    // parar cores
+    document.body.style.animation = "none";
+    const hueKey = qs("#huekey"); hueKey && hueKey.remove();
+
+    // limpar timers
+    megaTimers.forEach(t=> clearInterval(t));
+    megaTimers = [];
+
+    // limpar whispers
+    qs("#mega-whispers").innerHTML = "";
+
+    // restaurar botões
+    evadeEnabled = false;
+    const back = qs("#btn-back");
+    const enter = qs("#btn-enter");
+    [back,enter].forEach(btn=>{
+      if(!btn) return;
+      btn.style.position = "";
+      btn.style.left = "";
+      btn.style.top = "";
+    });
+
+    // restaurar estática
+    document.documentElement.style.setProperty('--static-op', '.55');
+    document.documentElement.style.setProperty('--static-speed', '.30s');
+
+    // tirar overlay de kick se estiver
+    qs("#kick").classList.remove("on");
+  }
+
+  // Boot
+  (function init(){
+    const saved = localStorage.getItem("theme") || "theme-rp";
+    setTheme(saved);
+    go("menu");
+    document.addEventListener('touchstart',()=>{}, {passive:true});
+  })();
+</script>
+</body>
+  </html>
